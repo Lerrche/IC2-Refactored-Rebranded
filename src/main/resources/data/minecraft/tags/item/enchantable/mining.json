@@ -3,6 +3,10 @@
   "values": [
     "ic2:drill",
     "ic2:diamond_drill",
-    "ic2:iridium_drill"
+    "ic2:netherite_drill",
+    "ic2:iridium_drill",
+    "ic2:chainsaw",
+    "ic2:diamond_chainsaw",
+    "ic2:electric_hoe"
   ]
 }

@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
 
 @NotClassic
-public class ItemDrillIridium extends ItemDrill {
+public class ItemDrillIridium extends ItemUpgradableDrill {
   private static final Tier IRIDIUM_TOOL_MATERIAL =
       new Tier() {
         public int getUses() {
@@ -79,35 +79,38 @@ public class ItemDrillIridium extends ItemDrill {
   @Override
   public @NotNull InteractionResultHolder<ItemStack> use(
       Level world, Player player, InteractionHand hand) {
-    if (!world.isClientSide && IC2.keyboard.isModeSwitchKeyDown(player)) {
-      HolderLookup.RegistryLookup<Enchantment> enchants =
-          world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-      Holder<Enchantment> silkTouch = enchants.getOrThrow(Enchantments.SILK_TOUCH);
-      Holder<Enchantment> fortune = enchants.getOrThrow(Enchantments.FORTUNE);
-      ItemStack stack = StackUtil.get(player, hand);
-      if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, stack) == 0) {
-        EnchantmentHelper.updateEnchantments(
-            stack,
-            mutable -> {
-              mutable.removeIf(e -> true);
-              mutable.set(silkTouch, 1);
-            });
-        IC2.sideProxy.messagePlayer(
-            player,
-            "item.ic2.mining_laser.tooltip.mode",
-            "item.ic2.mining_laser.tooltip.mode.silkTouch");
-      } else {
-        EnchantmentHelper.updateEnchantments(
-            stack,
-            mutable -> {
-              mutable.removeIf(e -> true);
-              mutable.set(fortune, 3);
-            });
-        IC2.sideProxy.messagePlayer(
-            player,
-            "item.ic2.mining_laser.tooltip.mode",
-            "item.ic2.mining_laser.tooltip.mode.normal");
+    if (IC2.keyboard.isModeSwitchKeyDown(player)) {
+      if (!world.isClientSide) {
+        HolderLookup.RegistryLookup<Enchantment> enchants =
+            world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        Holder<Enchantment> silkTouch = enchants.getOrThrow(Enchantments.SILK_TOUCH);
+        Holder<Enchantment> fortune = enchants.getOrThrow(Enchantments.FORTUNE);
+        ItemStack stack = StackUtil.get(player, hand);
+        if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, stack) == 0) {
+          EnchantmentHelper.updateEnchantments(
+              stack,
+              mutable -> {
+                mutable.removeIf(e -> true);
+                mutable.set(silkTouch, 1);
+              });
+          IC2.sideProxy.messagePlayer(
+              player,
+              "item.ic2.mining_laser.tooltip.mode",
+              "item.ic2.mining_laser.tooltip.mode.silkTouch");
+        } else {
+          EnchantmentHelper.updateEnchantments(
+              stack,
+              mutable -> {
+                mutable.removeIf(e -> true);
+                mutable.set(fortune, 3);
+              });
+          IC2.sideProxy.messagePlayer(
+              player,
+              "item.ic2.mining_laser.tooltip.mode",
+              "item.ic2.mining_laser.tooltip.mode.normal");
+        }
       }
+      return InteractionResultHolder.sidedSuccess(StackUtil.get(player, hand), world.isClientSide);
     }
 
     return super.use(world, player, hand);

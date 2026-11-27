@@ -190,7 +190,7 @@ public abstract class ItemElectricTool extends DiggerItem
   }
 
   public int getEnchantmentValue() {
-    return 0;
+    return Math.max(1, this.getTier().getEnchantmentValue());
   }
 
   @Override
@@ -223,7 +223,7 @@ public abstract class ItemElectricTool extends DiggerItem
   }
 
   public boolean isEnchantable(ItemStack stack) {
-    return false;
+    return stack.getCount() == 1;
   }
 
   public void appendHoverText(

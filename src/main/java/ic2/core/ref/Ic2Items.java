@@ -55,6 +55,7 @@ import ic2.core.item.tool.ItemCropAnalyzer;
 import ic2.core.item.tool.ItemDebug;
 import ic2.core.item.tool.ItemDrill;
 import ic2.core.item.tool.ItemDrillIridium;
+import ic2.core.item.tool.ItemDrillNetherite;
 import ic2.core.item.tool.ItemElectricToolChainsaw;
 import ic2.core.item.tool.ItemElectricToolDiamondChainsaw;
 import ic2.core.item.tool.ItemElectricToolHoe;
@@ -1038,7 +1039,7 @@ public final class Ic2Items {
   public static final Item NETHERITE_DRILL =
       register(
           "netherite_drill",
-          new ItemDrill(new Properties().stacksTo(1), 120, Tiers.NETHERITE, 60000, 200, 2, 20.0F));
+          new ItemDrillNetherite(new Properties().stacksTo(1)));
   public static final Item DRILL =
       register(
           "drill",

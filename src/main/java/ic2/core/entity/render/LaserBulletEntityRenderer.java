@@ -39,21 +39,26 @@ public class LaserBulletEntityRenderer extends EntityRenderer<LaserBulletEntity>
     VertexConsumer vertexConsumer =
         vertexConsumerProvider.getBuffer(RenderType.entityCutout(this.getTextureLocation(entity)));
     Pose entry = matrixStack.last();
-    this.vertex(entry, vertexConsumer, -7, -2, -2, 0.0F, 0.15625F, -1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, -2, 2, 0.15625F, 0.15625F, -1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, 2, 2, 0.15625F, 0.3125F, -1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, 2, -2, 0.0F, 0.3125F, -1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, 2, -2, 0.0F, 0.15625F, 1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, 2, 2, 0.15625F, 0.15625F, 1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, -2, 2, 0.15625F, 0.3125F, 1, 0, 0, i);
-    this.vertex(entry, vertexConsumer, -7, -2, -2, 0.0F, 0.3125F, 1, 0, 0, i);
+    boolean electric = entity.isElectric();
+    int r = electric ? 70 : 255;
+    int gCol = electric ? 190 : 255;
+    int b = electric ? 255 : 255;
+    int light = electric ? 15728880 : i;
+    this.vertex(entry, vertexConsumer, -7, -2, -2, 0.0F, 0.15625F, -1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, -2, 2, 0.15625F, 0.15625F, -1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, 2, 2, 0.15625F, 0.3125F, -1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, 2, -2, 0.0F, 0.3125F, -1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, 2, -2, 0.0F, 0.15625F, 1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, 2, 2, 0.15625F, 0.15625F, 1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, -2, 2, 0.15625F, 0.3125F, 1, 0, 0, light, r, gCol, b);
+    this.vertex(entry, vertexConsumer, -7, -2, -2, 0.0F, 0.3125F, 1, 0, 0, light, r, gCol, b);
 
     for (int u = 0; u < 4; u++) {
       matrixStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-      this.vertex(entry, vertexConsumer, -8, -2, 0, 0.0F, 0.0F, 0, 1, 0, i);
-      this.vertex(entry, vertexConsumer, 8, -2, 0, 0.5F, 0.0F, 0, 1, 0, i);
-      this.vertex(entry, vertexConsumer, 8, 2, 0, 0.5F, 0.15625F, 0, 1, 0, i);
-      this.vertex(entry, vertexConsumer, -8, 2, 0, 0.0F, 0.15625F, 0, 1, 0, i);
+      this.vertex(entry, vertexConsumer, -8, -2, 0, 0.0F, 0.0F, 0, 1, 0, light, r, gCol, b);
+      this.vertex(entry, vertexConsumer, 8, -2, 0, 0.5F, 0.0F, 0, 1, 0, light, r, gCol, b);
+      this.vertex(entry, vertexConsumer, 8, 2, 0, 0.5F, 0.15625F, 0, 1, 0, light, r, gCol, b);
+      this.vertex(entry, vertexConsumer, -8, 2, 0, 0.0F, 0.15625F, 0, 1, 0, light, r, gCol, b);
     }
 
     matrixStack.popPose();
@@ -71,10 +76,13 @@ public class LaserBulletEntityRenderer extends EntityRenderer<LaserBulletEntity>
       int normalX,
       int normalZ,
       int normalY,
-      int light) {
+      int light,
+      int r,
+      int g,
+      int b) {
     vertexConsumer
         .addVertex(pose, (float) x, (float) y, (float) z)
-        .setColor(255, 255, 255, 255)
+        .setColor(r, g, b, 255)
         .setUv(u, v)
         .setOverlay(OverlayTexture.NO_OVERLAY)
         .setLight(light)

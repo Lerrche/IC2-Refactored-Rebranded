@@ -12,12 +12,19 @@ import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.item.BlockItem;
@@ -40,6 +47,11 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.NotNull;
 
 public class LaserBulletEntity extends ThrowableProjectile {
+  private static final EntityDataAccessor<Boolean> DATA_ELECTRIC =
+      SynchedEntityData.defineId(LaserBulletEntity.class, EntityDataSerializers.BOOLEAN);
+  private static final EntityDataAccessor<Boolean> DATA_HOMING =
+      SynchedEntityData.defineId(LaserBulletEntity.class, EntityDataSerializers.BOOLEAN);
+
   public LivingEntity owner;
   public boolean isSmeltMode = false;
   public boolean removeBlock = false;
@@ -47,6 +59,8 @@ public class LaserBulletEntity extends ThrowableProjectile {
   public float power = 0.0F;
   public int blockBreaks = 0;
   public boolean isExplosiveMode = false;
+  public boolean pullDrops = false;
+  public float shockRadius = 5.0F;
   private boolean hitThisTick = false;
 
   public LaserBulletEntity(Level world) {
@@ -82,7 +96,26 @@ public class LaserBulletEntity extends ThrowableProjectile {
     return 0.0;
   }
 
-  protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+  protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    builder.define(DATA_ELECTRIC, false);
+    builder.define(DATA_HOMING, false);
+  }
+
+  public boolean isElectric() {
+    return this.entityData.get(DATA_ELECTRIC);
+  }
+
+  public void setElectric(boolean electric) {
+    this.entityData.set(DATA_ELECTRIC, electric);
+  }
+
+  public boolean isHoming() {
+    return this.entityData.get(DATA_HOMING);
+  }
+
+  public void setHoming(boolean homing) {
+    this.entityData.set(DATA_HOMING, homing);
+  }
 
   public void tick() {
     if (IC2.sideProxy.isSimulating()
@@ -99,14 +132,29 @@ public class LaserBulletEntity extends ThrowableProjectile {
     double oldY = this.getY();
     double oldZ = this.getZ();
     this.hitThisTick = false;
+    if (!this.level().isClientSide && this.isHoming()) {
+      this.steerTowardNearestTarget();
+    }
     super.tick();
+
+    if (this.level().isClientSide && this.isElectric() && this.random.nextInt(2) == 0) {
+      this.level()
+          .addParticle(
+              ParticleTypes.ELECTRIC_SPARK,
+              this.getX(),
+              this.getY(),
+              this.getZ(),
+              (this.random.nextDouble() - 0.5) * 0.15,
+              (this.random.nextDouble() - 0.5) * 0.15,
+              (this.random.nextDouble() - 0.5) * 0.15);
+    }
 
     if (!this.isRemoved()) {
       double distance =
           this.position().distanceTo(new net.minecraft.world.phys.Vec3(oldX, oldY, oldZ));
       this.range = (float) (this.range - distance);
       if (!this.hitThisTick) {
-        this.power -= 0.5F;
+        this.power -= 0.15F;
       }
 
       if (this.isInWater()) {
@@ -221,10 +269,83 @@ public class LaserBulletEntity extends ThrowableProjectile {
     }
 
     if (damage > 0) {
-      entity.igniteForSeconds(damage * (this.isSmeltMode ? 2 : 1));
+      if (this.isElectric()) {
+        this.applyElectroshock(entity, damage);
+      } else {
+        entity.igniteForSeconds(damage * (this.isSmeltMode ? 2 : 1));
+      }
       return entity.hurt(this.level().damageSources().mobProjectile(this, this.owner), damage);
     } else {
       return true;
+    }
+  }
+
+  private void steerTowardNearestTarget() {
+    LivingEntity best = null;
+    double bestDistSq = 24.0 * 24.0;
+    for (LivingEntity candidate :
+        this.level()
+            .getEntitiesOfClass(
+                LivingEntity.class, this.getBoundingBox().inflate(24.0), e -> e.isAlive() && e != this.owner)) {
+      if (!(candidate instanceof Enemy)) {
+        continue;
+      }
+      double d = this.distanceToSqr(candidate);
+      if (d < bestDistSq) {
+        bestDistSq = d;
+        best = candidate;
+      }
+    }
+    if (best != null) {
+      net.minecraft.world.phys.Vec3 cur = this.getDeltaMovement();
+      double speed = Math.max(1.0, cur.length());
+      net.minecraft.world.phys.Vec3 desired =
+          best.getEyePosition().subtract(this.position()).normalize().scale(speed);
+      net.minecraft.world.phys.Vec3 steered = cur.lerp(desired, 0.35).normalize().scale(speed);
+      this.setDeltaMovement(steered);
+    }
+  }
+
+  private void applyElectroshock(Entity primary, int baseDamage) {
+    if (!(this.level() instanceof ServerLevel serverLevel)) {
+      return;
+    }
+    if (primary instanceof LivingEntity livingPrimary) {
+      livingPrimary.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+    }
+    serverLevel.sendParticles(
+        ParticleTypes.ELECTRIC_SPARK,
+        primary.getX(),
+        primary.getY() + primary.getBbHeight() * 0.5,
+        primary.getZ(),
+        12,
+        0.3,
+        0.3,
+        0.3,
+        0.15);
+
+    int chains = 0;
+    float shockDmg = Math.max(4.0F, baseDamage * 0.6F);
+    for (LivingEntity nearby :
+        serverLevel.getEntitiesOfClass(
+            LivingEntity.class,
+            primary.getBoundingBox().inflate(this.shockRadius),
+            e -> e.isAlive() && e != this.owner && e != primary && e instanceof Enemy)) {
+      nearby.hurt(serverLevel.damageSources().magic(), shockDmg);
+      nearby.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+      serverLevel.sendParticles(
+          ParticleTypes.ELECTRIC_SPARK,
+          nearby.getX(),
+          nearby.getY() + nearby.getBbHeight() * 0.5,
+          nearby.getZ(),
+          8,
+          0.25,
+          0.25,
+          0.25,
+          0.1);
+      if (++chains >= 3) {
+        break;
+      }
     }
   }
 
@@ -333,7 +454,11 @@ public class LaserBulletEntity extends ThrowableProjectile {
       world.removeBlock(pos, false);
 
       for (ItemStack replacement : replacements) {
-        if (!StackUtil.placeBlock(replacement, world, pos)) {
+        if (this.pullDrops && this.owner instanceof Player p && p.getInventory().add(replacement)) {
+          if (!replacement.isEmpty() && !StackUtil.placeBlock(replacement, world, pos)) {
+            StackUtil.dropAsEntity(world, pos, replacement);
+          }
+        } else if (!StackUtil.placeBlock(replacement, world, pos)) {
           StackUtil.dropAsEntity(world, pos, replacement);
         }
 
@@ -353,7 +478,13 @@ public class LaserBulletEntity extends ThrowableProjectile {
       Level world, BlockPos pos, BlockState state, Block block, float dropChance) {
     for (ItemStack drop : StackUtil.getDrops(world, pos, state, block, 0)) {
       if (world.random.nextFloat() <= dropChance) {
-        StackUtil.dropAsEntity(world, pos, drop);
+        if (this.pullDrops && this.owner instanceof Player p && p.getInventory().add(drop)) {
+          if (!drop.isEmpty()) {
+            StackUtil.dropAsEntity(world, pos, drop);
+          }
+        } else {
+          StackUtil.dropAsEntity(world, pos, drop);
+        }
       }
     }
   }

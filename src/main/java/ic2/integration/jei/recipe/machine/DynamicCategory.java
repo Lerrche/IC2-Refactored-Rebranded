@@ -25,6 +25,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class DynamicCategory extends IORecipeCategory<IORecipeWrapper> {
@@ -33,6 +34,7 @@ public class DynamicCategory extends IORecipeCategory<IORecipeWrapper> {
   protected final List<Tuple.T2<IDrawable, SlotPosition>> elements = new ArrayList<>();
   private final List<SlotPosition> inputSlots = new ArrayList<>();
   private final List<SlotPosition> outputSlots = new ArrayList<>();
+  private final IDrawable icon;
   private final IDrawable background;
   private final RecipeType<IORecipeWrapper> recipeType;
 
@@ -40,6 +42,7 @@ public class DynamicCategory extends IORecipeCategory<IORecipeWrapper> {
       Ic2TileEntityBlock teBlock, RecipeType<IORecipeWrapper> recipeType, IGuiHelper guiHelper) {
     super(teBlock);
     this.recipeType = recipeType;
+    this.icon = guiHelper.createDrawableItemStack(new ItemStack(teBlock.asItem()));
     this.initializeWidgets(
         guiHelper,
         GuiParser.parse(BuiltInRegistries.BLOCK.getKey(teBlock), teBlock.getDummyTe().getClass()));
@@ -287,6 +290,11 @@ public class DynamicCategory extends IORecipeCategory<IORecipeWrapper> {
 
   public @NotNull RecipeType<IORecipeWrapper> getRecipeType() {
     return this.recipeType;
+  }
+
+  @Override
+  public IDrawable getIcon() {
+    return this.icon;
   }
 
   public int getWidth() {

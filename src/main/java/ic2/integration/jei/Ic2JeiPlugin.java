@@ -12,6 +12,7 @@ import ic2.core.block.machine.container.ContainerIndustrialWorkbench;
 import ic2.core.block.machine.container.ContainerMetalFormer;
 import ic2.core.block.machine.tileentity.TileEntityCanner;
 import ic2.core.block.machine.tileentity.TileEntityElectrolyzer;
+import ic2.core.fluid.FluidHandler;
 import ic2.core.fluid.Ic2FluidStack;
 import ic2.core.gui.RecipeButton;
 import ic2.core.gui.dynamic.DynamicContainer;
@@ -136,48 +137,80 @@ public class Ic2JeiPlugin implements IModPlugin {
       List<CannerBottleLiquidRecipeWrapper> bottleLiquidRecipes,
       Map<String, CannerBottleLiquidRecipeWrapper> bottleLiquidDedup) {
     for (Item item : BuiltInRegistries.ITEM) {
-      ItemStack stack = new ItemStack(item);
-      if (!LiquidUtil.isDrainableFluidContainer(stack)) {
-        continue;
-      }
+      try {
+        ItemStack stack = new ItemStack(item);
+        if (!LiquidUtil.isDrainableFluidContainer(stack)) {
+          continue;
+        }
 
-      ItemStack filledStack = stack.copy();
-      LiquidUtil.FluidOperationResult result =
-          LiquidUtil.drainContainer(
-              filledStack, null, Integer.MAX_VALUE, FluidContainerOutputMode.EmptyFullToOutput);
-      if (result == null) {
-        continue;
-      }
+        ItemStack filledStack = stack.copy();
+        LiquidUtil.FluidOperationResult result =
+            LiquidUtil.drainContainer(
+                filledStack, null, Integer.MAX_VALUE, FluidContainerOutputMode.EmptyFullToOutput);
+        if (result == null) {
+          continue;
+        }
 
-      List<ItemStack> drainedContainers = new ArrayList<>();
-      if (!StackUtil.isEmpty(result.inPlaceOutput)) {
-        drainedContainers.add(result.inPlaceOutput.copy());
-      }
-      if (result.extraOutput != null && !StackUtil.isEmpty(result.extraOutput)) {
-        drainedContainers.add(result.extraOutput.copy());
-      }
+        List<ItemStack> drainedContainers = new ArrayList<>();
+        if (!StackUtil.isEmpty(result.inPlaceOutput)) {
+          drainedContainers.add(result.inPlaceOutput.copy());
+        }
+        if (result.extraOutput != null && !StackUtil.isEmpty(result.extraOutput)) {
+          drainedContainers.add(result.extraOutput.copy());
+        }
 
-      Ic2FluidStack fluid = result.fluidChange;
-      if (fluid == null || fluid.isEmpty()) {
-        continue;
+        Ic2FluidStack fluid = result.fluidChange;
+        if (fluid == null || fluid.isEmpty()) {
+          continue;
+        }
+
+        emptyLiquidRecipes.add(
+            new CannerEmptyLiquidRecipeWrapper(stack.copy(), drainedContainers, fluid.copy()));
+
+        for (ItemStack drainedContainer : drainedContainers) {
+          String dedupKey =
+              BuiltInRegistries.ITEM.getKey(drainedContainer.getItem())
+                  + "|"
+                  + BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+          if (!bottleLiquidDedup.containsKey(dedupKey)) {
+            List<ItemStack> emptyInputs = List.of(drainedContainer.copy());
+            CannerBottleLiquidRecipeWrapper wrapper =
+                new CannerBottleLiquidRecipeWrapper(emptyInputs, fluid.copy(), stack.copy());
+            bottleLiquidRecipes.add(wrapper);
+            bottleLiquidDedup.put(dedupKey, wrapper);
+          }
+        }
+      } catch (Exception ignored) {
+        // Ignore third-party fluid container items that throw on simulated drain.
       }
+    }
 
-      emptyLiquidRecipes.add(
-          new CannerEmptyLiquidRecipeWrapper(stack.copy(), drainedContainers, fluid.copy()));
-
-      for (ItemStack drainedContainer : drainedContainers) {
+    // CF Backpack is empty by default, so register its Construction Foam filling recipe explicitly.
+    try {
+      ItemStack emptyCfPack = new ItemStack(Ic2Items.CF_PACK);
+      ItemStack filledCfPack = emptyCfPack.copy();
+      int filledMb =
+          FluidHandler.fillMb(
+              filledCfPack,
+              Ic2FluidStack.create(Ic2Fluids.CONSTRUCTION_FOAM.still(), Integer.MAX_VALUE),
+              false,
+              null);
+      if (filledMb > 0) {
+        Ic2FluidStack cfFluid =
+            Ic2FluidStack.create(Ic2Fluids.CONSTRUCTION_FOAM.still(), filledMb);
         String dedupKey =
-            BuiltInRegistries.ITEM.getKey(drainedContainer.getItem())
+            BuiltInRegistries.ITEM.getKey(Ic2Items.CF_PACK)
                 + "|"
-                + BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+                + BuiltInRegistries.FLUID.getKey(Ic2Fluids.CONSTRUCTION_FOAM.still());
         if (!bottleLiquidDedup.containsKey(dedupKey)) {
-          List<ItemStack> emptyInputs = List.of(drainedContainer.copy());
           CannerBottleLiquidRecipeWrapper wrapper =
-              new CannerBottleLiquidRecipeWrapper(emptyInputs, fluid.copy(), stack.copy());
+              new CannerBottleLiquidRecipeWrapper(
+                  List.of(emptyCfPack), cfFluid, filledCfPack);
           bottleLiquidRecipes.add(wrapper);
           bottleLiquidDedup.put(dedupKey, wrapper);
         }
       }
+    } catch (Exception ignored) {
     }
   }
 
@@ -536,7 +569,11 @@ public class Ic2JeiPlugin implements IModPlugin {
   }
 
   public void registerRecipes(@NotNull IRecipeRegistration registration) {
-    RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
+    var level = Minecraft.getInstance().level;
+    if (level == null) {
+      return;
+    }
+    RecipeManager recipeManager = level.getRecipeManager();
     BiConsumer<
             RecipeType<IORecipeWrapper>,
             net.minecraft.world.item.crafting.RecipeType<

@@ -1,6 +1,7 @@
 package ic2.core.item.tool;
 
 import ic2.core.ref.Ic2Blocks;
+import ic2.integration.dynamictrees.DynamicTreesCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -26,7 +27,8 @@ public class ItemTreetapElectric extends ItemElectricTool {
     BlockState state = world.getBlockState(pos);
     Block block = state.getBlock();
     ItemStack stack = context.getItemInHand();
-    if (block == Ic2Blocks.RUBBER_LOG && this.canUse(stack)) {
+    if ((block == Ic2Blocks.RUBBER_LOG || DynamicTreesCompat.isDynamicRubberBranch(block))
+        && this.canUse(stack)) {
       Player player = context.getPlayer();
       if (player == null) {
         return InteractionResult.PASS;

@@ -1,0 +1,19 @@
+{
+  "type": "ic2:shaped",
+  "pattern": [
+    "NNN",
+    "NIN",
+    "NNN"
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/lead"
+    },
+    "N": {
+      "tag": "c:nuggets/lead"
+    }
+  },
+  "result": {
+    "item": "ic2:lead_gear"
+  }
+}

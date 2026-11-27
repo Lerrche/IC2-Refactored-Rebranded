@@ -450,6 +450,7 @@ public class IC2Config {
     public final ModConfigSpec.BooleanValue roundEnetLoss;
     public final ModConfigSpec.BooleanValue enableEnetExplosions;
     public final ModConfigSpec.BooleanValue enableEnetCableMeltdown;
+    public final ModConfigSpec.BooleanValue betaFeatures;
 
     Misc(ModConfigSpec.Builder b) {
       b.push("misc");
@@ -471,6 +472,8 @@ public class IC2Config {
       enableEnetExplosions = b.define("enableEnetExplosions", true);
       b.comment("Same for cable meltdown.");
       enableEnetCableMeltdown = b.define("enableEnetCableMeltdown", true);
+      b.comment("Enable beta features (such as Mining Laser upgrades & combos). Toggleable via /ic2 beta-features.");
+      betaFeatures = b.define("betaFeatures", false);
       b.pop();
     }
   }

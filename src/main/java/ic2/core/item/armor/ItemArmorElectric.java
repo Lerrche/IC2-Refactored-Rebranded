@@ -114,8 +114,14 @@ public abstract class ItemArmorElectric extends ItemArmorIC2 implements IElectri
     };
   }
 
+  @Override
+  public int getEnchantmentValue() {
+    return Math.max(1, this.getMaterial().value().enchantmentValue());
+  }
+
+  @Override
   public boolean isEnchantable(ItemStack stack) {
-    return false;
+    return stack.getCount() == 1;
   }
 
   public void fillItemCategory(CreativeModeTab tab, NonNullList<ItemStack> subItems) {

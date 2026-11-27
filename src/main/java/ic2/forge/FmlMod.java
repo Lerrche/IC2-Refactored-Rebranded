@@ -6,6 +6,7 @@ import ic2.core.init.IC2Config;
 import ic2.core.loot.Ic2LootNbtProviderTypes;
 import ic2.core.ref.Ic2Fluids;
 import ic2.integration.ae2.Ic2Ae2Plugin;
+import ic2.integration.dynamictrees.DynamicTreesCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -59,6 +60,7 @@ public final class FmlMod {
           ic2.core.gui.IC2ConfigScreen::create);
     }
     Ic2Fluids.init();
+    DynamicTreesCompat.init();
     this.modContainer.registerConfig(ModConfig.Type.COMMON, IC2Config.SPEC);
     modEventBus.addListener(Ic2Capabilities::register);
     modEventBus.addListener(Ic2Network::register);

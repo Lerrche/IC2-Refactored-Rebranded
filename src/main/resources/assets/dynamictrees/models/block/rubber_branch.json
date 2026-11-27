@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "ic2:block/resource/rubber_wood_sides",
+    "rings": "ic2:block/resource/rubber_wood_bottomtop"
+  }
+}

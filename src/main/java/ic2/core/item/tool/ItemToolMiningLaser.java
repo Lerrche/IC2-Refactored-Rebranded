@@ -4,7 +4,9 @@ import ic2.api.event.LaserEvent;
 import ic2.api.network.INetworkItemEventListener;
 import ic2.core.IC2;
 import ic2.core.entity.LaserBulletEntity;
+import ic2.core.init.IC2Config;
 import ic2.core.item.PriorityUsableItem;
+import ic2.core.ref.Ic2Items;
 import ic2.core.ref.Ic2SoundEvents;
 import ic2.core.util.Ic2Tooltip;
 import ic2.core.util.KeyboardClient;
@@ -25,6 +27,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -33,7 +36,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.NotNull;
@@ -42,13 +47,34 @@ public class ItemToolMiningLaser extends ItemElectricTool
     implements INetworkItemEventListener, PriorityUsableItem {
   public ItemToolMiningLaser(Properties settings) {
     super(settings, 100);
-    this.maxCharge = 300000;
-    this.transferLimit = 512;
+    this.maxCharge = 1000000;
+    this.transferLimit = 2048;
     this.tier = 3;
   }
 
   private static Vector3 adjustStartPos(Vector3 pos, Vector3 dir) {
     return pos.addScaled(dir, 0.2);
+  }
+
+  private static Vector3 getSideMuzzlePos(LivingEntity owner, Vector3 look) {
+    Vector3 right = look.copy().cross(Vector3.UP);
+    if (right.lengthSquared() < 1.0E-4) {
+      double angle = Math.toRadians(owner.getYRot()) - (Math.PI / 2);
+      right.set(Math.sin(angle), 0.0, -Math.cos(angle));
+    } else {
+      right.normalize();
+    }
+    Vector3 up = right.copy().cross(look).normalize();
+    double sideSign = 1.0;
+    if (owner instanceof Player player) {
+      boolean rightArm = player.getMainArm() == HumanoidArm.RIGHT;
+      boolean mainHand = player.getUsedItemHand() == InteractionHand.MAIN_HAND;
+      sideSign = (rightArm == mainHand) ? 1.0 : -1.0;
+    }
+    return Util.getEyePosition(owner)
+        .addScaled(right, 0.35 * sideSign)
+        .addScaled(up, -0.22)
+        .addScaled(look, 0.45);
   }
 
   private static String getModeString(int mode) {
@@ -61,8 +87,71 @@ public class ItemToolMiningLaser extends ItemElectricTool
       case 5 -> "item.ic2.mining_laser.tooltip.mode.scatter";
       case 6 -> "item.ic2.mining_laser.tooltip.mode.explosive";
       case 7 -> "item.ic2.mining_laser.tooltip.mode.3x3";
+      case 8 -> "item.ic2.mining_laser.tooltip.mode.autoAim";
       default -> throw new NoSuchElementException("No such mode: " + mode);
     };
+  }
+
+  public static boolean isBetaFeaturesEnabled() {
+    return IC2Config.misc.betaFeatures.get();
+  }
+
+  public static boolean hasPrismArrayCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && ToolUpgradeHelper.countUpgrade(stack, Ic2Items.OVERCLOCKER_UPGRADE) >= 3;
+  }
+
+  public static boolean hasHyperIonizedCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && ToolUpgradeHelper.countUpgrade(stack, Ic2Items.OVERCLOCKER_UPGRADE) >= 4
+        && ToolUpgradeHelper.hasEnergyCrystal(stack);
+  }
+
+  public static boolean hasSingularityBeamCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && ToolUpgradeHelper.hasPullingUpgrade(stack)
+        && ToolUpgradeHelper.countUpgrade(stack, Ic2Items.OVERCLOCKER_UPGRADE) >= 2;
+  }
+
+  public static boolean hasZeroPointCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && ToolUpgradeHelper.countUpgrade(stack, Ic2Items.TRANSFORMER_UPGRADE) >= 2
+        && ToolUpgradeHelper.hasEnergyCrystal(stack);
+  }
+
+  public static boolean hasArcBeamCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && ToolUpgradeHelper.countUpgrade(stack, Ic2Items.NANO_SABER) > 0;
+  }
+
+  public static boolean hasTeslaStormCombo(ItemStack stack) {
+    return isBetaFeaturesEnabled()
+        && hasArcBeamCombo(stack)
+        && ToolUpgradeHelper.hasEnergyCrystal(stack);
+  }
+
+  @Override
+  public double getMaxCharge(ItemStack stack) {
+    return super.getMaxCharge(stack)
+        + (isBetaFeaturesEnabled() ? ToolUpgradeHelper.getStorageBonus(stack) : 0.0);
+  }
+
+  @Override
+  public int getTier(ItemStack stack) {
+    if (!isBetaFeaturesEnabled()) {
+      return super.getTier(stack);
+    }
+    return Math.min(
+        4, super.getTier(stack) + ToolUpgradeHelper.countUpgrade(stack, Ic2Items.TRANSFORMER_UPGRADE));
+  }
+
+  @Override
+  public double getTransferLimit(ItemStack stack) {
+    if (!isBetaFeaturesEnabled()) {
+      return super.getTransferLimit(stack);
+    }
+    int transformers = ToolUpgradeHelper.countUpgrade(stack, Ic2Items.TRANSFORMER_UPGRADE);
+    return super.getTransferLimit(stack) * Math.pow(4.0, transformers);
   }
 
   @Override
@@ -101,6 +190,9 @@ public class ItemToolMiningLaser extends ItemElectricTool
       case 7:
         mode = Component.translatable("item.ic2.mining_laser.tooltip.mode.3x3");
         break;
+      case 8:
+        mode = Component.translatable("item.ic2.mining_laser.tooltip.mode.autoAim");
+        break;
       default:
         return;
     }
@@ -112,6 +204,29 @@ public class ItemToolMiningLaser extends ItemElectricTool
             "item.ic2.tooltip.mode.switch",
             KeyboardClient.modeSwitchKey.getKey().getDisplayName(),
             Minecraft.getInstance().options.keyUse.getKey().getDisplayName()));
+
+    if (isBetaFeaturesEnabled()) {
+      List<Component> combos = new LinkedList<>();
+      if (hasPrismArrayCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.prism_array"));
+      }
+      if (hasHyperIonizedCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.hyper_ionized"));
+      }
+      if (hasSingularityBeamCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.singularity_beam"));
+      }
+      if (hasZeroPointCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.zero_point"));
+      }
+      if (hasArcBeamCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.arc_beam"));
+      }
+      if (hasTeslaStormCombo(stack)) {
+        combos.add(Component.translatable("ic2.item.mining_laser.combo.tesla_storm"));
+      }
+      ToolUpgradeHelper.appendUpgradeTooltips(stack, list, combos);
+    }
   }
 
   @Override
@@ -127,38 +242,67 @@ public class ItemToolMiningLaser extends ItemElectricTool
   public @NotNull InteractionResultHolder<ItemStack> use(
       Level world, Player player, InteractionHand hand) {
     ItemStack stack = StackUtil.get(player, hand);
+    if (isBetaFeaturesEnabled()
+        && hand == InteractionHand.MAIN_HAND
+        && !IC2.keyboard.isModeSwitchKeyDown(player)) {
+      if (player.isShiftKeyDown()) {
+        if (ToolUpgradeHelper.tryRemoveLastUpgrade(world, player, stack, this)) {
+          return InteractionResultHolder.sidedSuccess(stack, world.isClientSide);
+        }
+      } else if (ToolUpgradeHelper.isCommonUpgrade(player.getOffhandItem().getItem())
+          || player.getOffhandItem().getItem() == Ic2Items.NANO_SABER) {
+        if (ToolUpgradeHelper.tryApplyOffhandUpgrade(world, player, stack)) {
+          return InteractionResultHolder.sidedSuccess(stack, world.isClientSide);
+        }
+      }
+    }
+
     if (!IC2.sideProxy.isSimulating()) {
       return new InteractionResultHolder<>(InteractionResult.PASS, stack);
     }
 
     CompoundTag nbtData = StackUtil.getOrCreateNbtData(stack);
     int laserSetting = nbtData.getInt("laser_setting");
+    boolean arcBeam = hasArcBeamCombo(stack);
+    if (!arcBeam && laserSetting == 8) {
+      laserSetting = 0;
+      nbtData.putInt("laser_setting", 0);
+    }
     if (IC2.keyboard.isModeSwitchKeyDown(player)) {
-      laserSetting = (laserSetting + 1) % 8;
+      laserSetting = (laserSetting + 1) % (arcBeam ? 9 : 8);
       nbtData.putInt("laser_setting", laserSetting);
       IC2.sideProxy.messagePlayer(
           player, "item.ic2.mining_laser.tooltip.mode", getModeString(laserSetting));
     } else {
-      int consume = new int[] {1250, 100, 5000, 0, 2500, 10000, 5000, 7500}[laserSetting];
+      int baseConsume =
+          new int[] {1250, 100, 5000, 0, 2500, 10000, 5000, 7500, 2000}[laserSetting];
+      int overclockers =
+          isBetaFeaturesEnabled()
+              ? ToolUpgradeHelper.countUpgrade(stack, Ic2Items.OVERCLOCKER_UPGRADE)
+              : 0;
+      double consume = baseConsume * Math.pow(1.15, overclockers);
+      if (hasZeroPointCombo(stack)) {
+        consume *= 0.7;
+      }
       if (!this.consumeEnergy(stack, consume, player)) {
         return new InteractionResultHolder<>(InteractionResult.FAIL, stack);
       }
 
       switch (laserSetting) {
         case 0:
-          if (this.shootLaser(
-              world, player, Float.POSITIVE_INFINITY, 5.0F, Integer.MAX_VALUE, false, false)) {
+          if (this.shootSingleOrPrism(
+              world, player, stack, Float.POSITIVE_INFINITY, 8.0F, Integer.MAX_VALUE, false, false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 0, true);
           }
           break;
         case 1:
-          if (this.shootLaser(world, player, 4.0F, 5.0F, 1, false, false)) {
+          if (this.shootSingleOrPrism(world, player, stack, 12.0F, 6.0F, 1, false, false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 1, true);
           }
           break;
         case 2:
-          if (this.shootLaser(
-              world, player, Float.POSITIVE_INFINITY, 20.0F, Integer.MAX_VALUE, false, false)) {
+          if (this.shootSingleOrPrism(
+              world, player, stack, Float.POSITIVE_INFINITY, 24.0F, Integer.MAX_VALUE, false, false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 2, true);
           }
           break;
@@ -166,8 +310,8 @@ public class ItemToolMiningLaser extends ItemElectricTool
         case 7:
           break;
         case 4:
-          if (this.shootLaser(
-              world, player, Float.POSITIVE_INFINITY, 8.0F, Integer.MAX_VALUE, false, true)) {
+          if (this.shootSingleOrPrism(
+              world, player, stack, Float.POSITIVE_INFINITY, 12.0F, Integer.MAX_VALUE, false, true)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 4, true);
           }
           break;
@@ -206,6 +350,16 @@ public class ItemToolMiningLaser extends ItemElectricTool
               world, player, Float.POSITIVE_INFINITY, 12.0F, Integer.MAX_VALUE, true, false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 6, true);
           }
+          break;
+        case 8:
+          if (this.shootSingleOrPrism(
+              world, player, stack, 48.0F, 12.0F, 1, false, false)) {
+            if (hasTeslaStormCombo(stack)) {
+              this.shootLaser(world, player, 48.0F, 12.0F, 1, false, false);
+            }
+            IC2.network.get(true).initiateItemEvent(player, stack, 0, true);
+          }
+          break;
         default:
           break;
       }
@@ -524,11 +678,40 @@ public class ItemToolMiningLaser extends ItemElectricTool
     return InteractionResult.FAIL;
   }
 
-  private void setLaserVelocity(Projectile laser, Entity shooter, Vector3 direction) {
-    laser.shoot(direction.x, direction.y, direction.z, 1.0F, 0.0F);
+  private void setLaserVelocity(
+      Projectile laser, Entity shooter, Vector3 direction, float speedMultiplier) {
+    float velocity = Math.min(4.5F, 2.5F * speedMultiplier);
+    laser.shoot(direction.x, direction.y, direction.z, velocity, 0.0F);
     Vec3 vec3d = shooter.getDeltaMovement();
     laser.setDeltaMovement(
         laser.getDeltaMovement().add(vec3d.x, shooter.onGround() ? 0.0 : vec3d.y, vec3d.z));
+  }
+
+  private boolean shootSingleOrPrism(
+      Level world,
+      LivingEntity owner,
+      ItemStack stack,
+      float range,
+      float power,
+      int blockBreaks,
+      boolean explosive,
+      boolean smelt) {
+    boolean fired = this.shootLaser(world, owner, range, power, blockBreaks, explosive, smelt);
+    if (fired && hasPrismArrayCombo(stack)) {
+      Vector3 look = Util.getLook(owner);
+      Vector3 right = look.copy().cross(Vector3.UP);
+      if (right.lengthSquared() < 1.0E-4) {
+        double angle = Math.toRadians(owner.getYRot()) - (Math.PI / 2);
+        right.set(Math.sin(angle), 0.0, -Math.cos(angle));
+      } else {
+        right.normalize();
+      }
+      Vector3 leftDir = look.copy().addScaled(right, -0.04).normalize();
+      Vector3 rightDir = look.copy().addScaled(right, 0.04).normalize();
+      this.shootLaser(world, leftDir, owner, range, power, blockBreaks, explosive, smelt);
+      this.shootLaser(world, rightDir, owner, range, power, blockBreaks, explosive, smelt);
+    }
+    return fired;
   }
 
   public boolean shootLaser(
@@ -539,8 +722,19 @@ public class ItemToolMiningLaser extends ItemElectricTool
       int blockBreaks,
       boolean explosive,
       boolean smelt) {
-    Vector3 dir = Util.getLook(owner);
-    return this.shootLaser(world, dir, owner, range, power, blockBreaks, explosive, smelt);
+    Vector3 look = Util.getLook(owner);
+    Vector3 start = getSideMuzzlePos(owner, look);
+    Vector3 eyePos = Util.getEyePosition(owner);
+    Vec3 eyeVec = new Vec3(eyePos.x, eyePos.y, eyePos.z);
+    Vec3 endVec = eyeVec.add(look.x * 64.0, look.y * 64.0, look.z * 64.0);
+    HitResult hit =
+        world.clip(
+            new ClipContext(
+                eyeVec, endVec, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+    Vec3 target = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : endVec;
+    Vector3 dir =
+        new Vector3(target.x - start.x, target.y - start.y, target.z - start.z).normalize();
+    return this.shootLaser(world, start, dir, owner, range, power, blockBreaks, explosive, smelt);
   }
 
   public boolean shootLaser(
@@ -552,7 +746,7 @@ public class ItemToolMiningLaser extends ItemElectricTool
       int blockBreaks,
       boolean explosive,
       boolean smelt) {
-    Vector3 start = adjustStartPos(Util.getEyePosition(owner), dir);
+    Vector3 start = getSideMuzzlePos(owner, Util.getLook(owner));
     return this.shootLaser(world, start, dir, owner, range, power, blockBreaks, explosive, smelt);
   }
 
@@ -566,23 +760,54 @@ public class ItemToolMiningLaser extends ItemElectricTool
       int blockBreaks,
       boolean explosive,
       boolean smelt) {
-    LaserBulletEntity entity =
-        new LaserBulletEntity(world, start, owner, range, power, blockBreaks, explosive);
     ItemStack laserStack =
         owner instanceof Player player
             ? StackUtil.get(player, owner.getUsedItemHand())
             : ItemStack.EMPTY;
+
+    int overclockers =
+        isBetaFeaturesEnabled()
+            ? ToolUpgradeHelper.countUpgrade(laserStack, Ic2Items.OVERCLOCKER_UPGRADE)
+            : 0;
+    float powerMult = (float) Math.pow(1.15, overclockers);
+    if (hasHyperIonizedCombo(laserStack)) {
+      powerMult *= 1.5F;
+      smelt = true;
+    }
+    float effectivePower = power * powerMult;
+    float effectiveRange = hasSingularityBeamCombo(laserStack) ? range * 1.5F : range;
+    float speedMult = (float) Math.pow(1.10, overclockers);
+
+    LaserBulletEntity entity =
+        new LaserBulletEntity(
+            world, start, owner, effectiveRange, effectivePower, blockBreaks, explosive);
     LaserEvent.LaserShootEvent event =
         NeoForge.EVENT_BUS.post(
             new LaserEvent.LaserShootEvent(
-                world, entity, owner, range, power, blockBreaks, explosive, smelt, laserStack));
+                world,
+                entity,
+                owner,
+                effectiveRange,
+                effectivePower,
+                blockBreaks,
+                explosive,
+                smelt,
+                laserStack));
     if (event.isCanceled()) {
       return false;
     }
 
     entity.copyDataFromEvent(event);
     entity.removeBlock = true;
-    this.setLaserVelocity(entity, owner, dir);
+    entity.pullDrops = isBetaFeaturesEnabled() && ToolUpgradeHelper.hasPullingUpgrade(laserStack);
+    boolean electric = hasArcBeamCombo(laserStack);
+    entity.setElectric(electric);
+    if (hasTeslaStormCombo(laserStack)) {
+      entity.shockRadius = 7.5F;
+    }
+    int mode = StackUtil.getOrCreateNbtData(laserStack).getInt("laser_setting");
+    entity.setHoming(electric && mode == 8);
+    this.setLaserVelocity(entity, owner, dir, speedMult);
     world.addFreshEntity(entity);
     return true;
   }

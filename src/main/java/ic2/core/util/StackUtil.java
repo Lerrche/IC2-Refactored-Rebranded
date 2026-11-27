@@ -600,7 +600,7 @@ public final class StackUtil {
   }
 
   public static ItemStack get(Player player, InteractionHand hand) {
-    return player.getMainHandItem();
+    return player.getItemInHand(hand);
   }
 
   public static void set(Player player, InteractionHand hand, ItemStack stack) {

@@ -142,8 +142,15 @@ dependencies {
     compileOnly "mekanism:Mekanism:${mekanism_version}:api"
 
     // Optional Jade integration (Minecraft 1.21.1 / NeoForge).
-    compileOnly("maven.modrinth:jade:15.10.3+neoforge") { transitive = false }
-    testImplementation("maven.modrinth:jade:15.10.3+neoforge") { transitive = false }
+    compileOnly("maven.modrinth:jade:${jade_version}") { transitive = false }
+    localRuntime("maven.modrinth:jade:${jade_version}") { transitive = false }
+    testImplementation("maven.modrinth:jade:${jade_version}") { transitive = false }
+
+    // Optional EMI & Dynamic Trees integrations (Minecraft 1.21.1 / NeoForge).
+    compileOnly("maven.modrinth:emi:${emi_version}") { transitive = false }
+    localRuntime("maven.modrinth:emi:${emi_version}") { transitive = false }
+    compileOnly("maven.modrinth:dynamictrees:${dynamictrees_version}") { transitive = false }
+    localRuntime("maven.modrinth:dynamictrees:${dynamictrees_version}") { transitive = false }
 
     // Available in development runs, but not bundled into IC2.
     localRuntime "mekanism:Mekanism:${mekanism_version}"

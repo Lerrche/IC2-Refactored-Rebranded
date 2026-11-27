@@ -1,5 +1,6 @@
 package ic2.forge;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import ic2.api.energy.EnergyNet;
 import ic2.api.energy.event.EnergyTileLoadEvent;
 import ic2.api.energy.event.EnergyTileUnloadEvent;
@@ -11,6 +12,7 @@ import ic2.api.tile.RetexturableBlock;
 import ic2.core.IC2;
 import ic2.core.event.EventHandler;
 import ic2.core.event.TickHandler;
+import ic2.core.init.IC2Config;
 import ic2.core.item.armor.ItemArmorElectric;
 import ic2.core.item.armor.ItemArmorNanoSuit;
 import ic2.core.item.armor.ItemArmorQuantumSuit;
@@ -18,7 +20,9 @@ import ic2.core.item.armor.jetpack.JetpackHandler;
 import ic2.core.item.tool.AbstractItemNanoSaber;
 import ic2.core.util.LogCategory;
 import ic2.core.util.Util;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -35,6 +39,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -57,6 +62,48 @@ public final class EventHandlerForge {
   @SubscribeEvent
   public void serverStart(ServerStartingEvent event) {
     EventHandler.onServerStart(event.getServer());
+  }
+
+  @SubscribeEvent
+  public void registerCommands(RegisterCommandsEvent event) {
+    event
+        .getDispatcher()
+        .register(
+            Commands.literal("ic2")
+                .then(
+                    Commands.literal("beta-features")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(
+                            ctx -> {
+                              boolean next = !IC2Config.misc.betaFeatures.get();
+                              IC2Config.misc.betaFeatures.set(next);
+                              IC2Config.misc.betaFeatures.save();
+                              ctx.getSource()
+                                  .sendSuccess(
+                                      () ->
+                                          Component.translatable(
+                                              "ic2.command.beta_features.status",
+                                              String.valueOf(next)),
+                                      true);
+                              return 1;
+                            })
+                        .then(
+                            Commands.argument("enabled", BoolArgumentType.bool())
+                                .executes(
+                                    ctx -> {
+                                      boolean enabled =
+                                          BoolArgumentType.getBool(ctx, "enabled");
+                                      IC2Config.misc.betaFeatures.set(enabled);
+                                      IC2Config.misc.betaFeatures.save();
+                                      ctx.getSource()
+                                          .sendSuccess(
+                                              () ->
+                                                  Component.translatable(
+                                                      "ic2.command.beta_features.status",
+                                                      String.valueOf(enabled)),
+                                              true);
+                                      return 1;
+                                    }))));
   }
 
   @SubscribeEvent

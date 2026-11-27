@@ -1,0 +1,20 @@
+[
+  {
+    "select": {
+      "names": [
+        "minecraft:is_forest",
+        "minecraft:is_jungle",
+        "c:is_swamp"
+      ]
+    },
+    "cancellers": {
+      "type": "dynamictrees:tree",
+      "features": [
+        "ic2:rubber_tree",
+        "ic2:trees_rubber_forest",
+        "ic2:trees_rubber_jungle",
+        "ic2:trees_rubber_swamp"
+      ]
+    }
+  }
+]

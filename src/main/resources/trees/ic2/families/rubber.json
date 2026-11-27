@@ -1,0 +1,7 @@
+{
+  "common_leaves": "ic2:rubber",
+  "common_species": "ic2:rubber",
+  "primitive_log": "ic2:rubber_log",
+  "max_branch_radius": 8,
+  "generate_surface_root": false
+}

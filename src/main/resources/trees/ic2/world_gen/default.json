@@ -1,0 +1,35 @@
+[
+  {
+    "select": "#minecraft:is_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "ic2:rubber": 1,
+          "...": 12
+        }
+      }
+    }
+  },
+  {
+    "select": "#minecraft:is_jungle",
+    "apply": {
+      "species": {
+        "random": {
+          "ic2:rubber": 1,
+          "...": 16
+        }
+      }
+    }
+  },
+  {
+    "select": "#c:is_swamp",
+    "apply": {
+      "species": {
+        "random": {
+          "ic2:rubber": 1,
+          "...": 8
+        }
+      }
+    }
+  }
+]

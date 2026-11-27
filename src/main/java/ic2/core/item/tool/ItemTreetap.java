@@ -7,6 +7,7 @@ import ic2.core.ref.Ic2GameEvents;
 import ic2.core.ref.Ic2Items;
 import ic2.core.ref.Ic2SoundEvents;
 import ic2.core.util.StackUtil;
+import ic2.integration.dynamictrees.DynamicTreesCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +41,21 @@ public class ItemTreetap extends Item implements IBoxable {
       List<ItemStack> stacks,
       boolean isElectric) {
     RandomSource rng = RandomSource.create();
+    if (DynamicTreesCompat.isDynamicRubberBranch(state.getBlock())) {
+      if (!world.isClientSide) {
+        if (!DynamicTreesCompat.tryConsumeResinCooldown(world, pos)) {
+          return false;
+        }
+        int qty = rng.nextInt(3) + 1;
+        if (stacks != null) {
+          stacks.add(StackUtil.copyWithSize(new ItemStack(Ic2Items.RESIN), qty));
+        } else {
+          ejectResin(world, pos, side, qty);
+        }
+      }
+      triggerToolUseEvent(world, pos, player, state, isElectric);
+      return true;
+    }
     assert state.getBlock() == Ic2Blocks.RUBBER_LOG;
     RubberLogBlock.RubberWoodState rwState =
         (RubberLogBlock.RubberWoodState) state.getValue(RubberLogBlock.stateProperty);
@@ -125,7 +141,7 @@ public class ItemTreetap extends Item implements IBoxable {
     BlockPos pos = context.getClickedPos();
     BlockState state = world.getBlockState(pos);
     Block block = state.getBlock();
-    if (block == Ic2Blocks.RUBBER_LOG) {
+    if (block == Ic2Blocks.RUBBER_LOG || DynamicTreesCompat.isDynamicRubberBranch(block)) {
       Player player = context.getPlayer();
       if (attemptExtract(player, world, pos, context.getClickedFace(), state, null, false)) {
         StackUtil.damage(player, context.getHand(), StackUtil.anyStack, 1);
