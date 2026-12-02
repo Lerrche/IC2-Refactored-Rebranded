@@ -52,6 +52,7 @@ public final class FmlMod {
     EnvFluidHandlerForge.fluidRegistry.register(modEventBus);
     EnvFluidHandlerForge.fluidTypeRegistry.register(modEventBus);
     Ic2LootModifier.lootModifiersRegistry.register(modEventBus);
+    Ic2OreBiomeModifier.biomeModifierSerializers.register(modEventBus);
     if (FMLEnvironment.dist.isClient()) {
       modEventBus.register(new ClientModEventHandlerForge());
       this.modContainer.registerConfig(ModConfig.Type.CLIENT, IC2ClientConfig.SPEC);

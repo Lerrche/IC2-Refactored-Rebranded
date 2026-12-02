@@ -335,7 +335,14 @@ public abstract class ItemUpgradableDrill extends ItemDrill {
           for (int u = -1; u <= 1; u++) {
             var dir = look.copy().addScaled(right, r).addScaled(up, u).normalize();
             laser.shootLaser(
-                world, dir, player, Float.POSITIVE_INFINITY, power, Integer.MAX_VALUE, false, smelt);
+                world,
+                dir,
+                player,
+                Float.POSITIVE_INFINITY,
+                power,
+                Integer.MAX_VALUE,
+                false,
+                smelt);
           }
         }
       } else {
@@ -445,8 +452,7 @@ public abstract class ItemUpgradableDrill extends ItemDrill {
       for (int i = 0; i < upgrades.size(); i++) {
         String indent = " ".repeat(i + 1);
         Component name = new ItemStack(upgrades.get(i)).getHoverName();
-        tooltip.add(
-            Component.literal(indent).append(name).withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.add(Component.literal(indent).append(name).withStyle(ChatFormatting.DARK_AQUA));
       }
     }
 
@@ -477,8 +483,7 @@ public abstract class ItemUpgradableDrill extends ItemDrill {
           Component.translatable("ic2.item.netherite_drill.tooltip.combos")
               .withStyle(ChatFormatting.GOLD));
       for (Component combo : combos) {
-        tooltip.add(
-            Component.literal(" \u2726 ").append(combo).withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal(" \u2726 ").append(combo).withStyle(ChatFormatting.YELLOW));
       }
     }
   }
@@ -515,7 +520,10 @@ public abstract class ItemUpgradableDrill extends ItemDrill {
                   RecipeType.SMELTING, new SingleRecipeInput(dropStack), level);
           if (smeltOpt.isPresent()) {
             ItemStack smelted =
-                smeltOpt.get().value().assemble(new SingleRecipeInput(dropStack), level.registryAccess());
+                smeltOpt
+                    .get()
+                    .value()
+                    .assemble(new SingleRecipeInput(dropStack), level.registryAccess());
             if (!smelted.isEmpty()) {
               smelted.setCount(smelted.getCount() * dropStack.getCount());
               drop.setItem(smelted);

@@ -286,7 +286,9 @@ public class LaserBulletEntity extends ThrowableProjectile {
     for (LivingEntity candidate :
         this.level()
             .getEntitiesOfClass(
-                LivingEntity.class, this.getBoundingBox().inflate(24.0), e -> e.isAlive() && e != this.owner)) {
+                LivingEntity.class,
+                this.getBoundingBox().inflate(24.0),
+                e -> e.isAlive() && e != this.owner)) {
       if (!(candidate instanceof Enemy)) {
         continue;
       }

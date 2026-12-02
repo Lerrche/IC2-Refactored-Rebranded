@@ -199,8 +199,7 @@ public final class ToolUpgradeHelper {
       for (int i = 0; i < upgrades.size(); i++) {
         String indent = " ".repeat(i + 1);
         Component name = new ItemStack(upgrades.get(i)).getHoverName();
-        tooltip.add(
-            Component.literal(indent).append(name).withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.add(Component.literal(indent).append(name).withStyle(ChatFormatting.DARK_AQUA));
       }
     }
 
@@ -209,8 +208,7 @@ public final class ToolUpgradeHelper {
           Component.translatable("ic2.item.netherite_drill.tooltip.combos")
               .withStyle(ChatFormatting.GOLD));
       for (Component combo : combos) {
-        tooltip.add(
-            Component.literal(" \u2726 ").append(combo).withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal(" \u2726 ").append(combo).withStyle(ChatFormatting.YELLOW));
       }
     }
   }

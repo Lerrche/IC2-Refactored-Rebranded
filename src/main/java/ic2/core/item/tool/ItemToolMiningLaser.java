@@ -142,7 +142,8 @@ public class ItemToolMiningLaser extends ItemElectricTool
       return super.getTier(stack);
     }
     return Math.min(
-        4, super.getTier(stack) + ToolUpgradeHelper.countUpgrade(stack, Ic2Items.TRANSFORMER_UPGRADE));
+        4,
+        super.getTier(stack) + ToolUpgradeHelper.countUpgrade(stack, Ic2Items.TRANSFORMER_UPGRADE));
   }
 
   @Override
@@ -274,8 +275,7 @@ public class ItemToolMiningLaser extends ItemElectricTool
       IC2.sideProxy.messagePlayer(
           player, "item.ic2.mining_laser.tooltip.mode", getModeString(laserSetting));
     } else {
-      int baseConsume =
-          new int[] {1250, 100, 5000, 0, 2500, 10000, 5000, 7500, 2000}[laserSetting];
+      int baseConsume = new int[] {1250, 100, 5000, 0, 2500, 10000, 5000, 7500, 2000}[laserSetting];
       int overclockers =
           isBetaFeaturesEnabled()
               ? ToolUpgradeHelper.countUpgrade(stack, Ic2Items.OVERCLOCKER_UPGRADE)
@@ -291,7 +291,14 @@ public class ItemToolMiningLaser extends ItemElectricTool
       switch (laserSetting) {
         case 0:
           if (this.shootSingleOrPrism(
-              world, player, stack, Float.POSITIVE_INFINITY, 8.0F, Integer.MAX_VALUE, false, false)) {
+              world,
+              player,
+              stack,
+              Float.POSITIVE_INFINITY,
+              8.0F,
+              Integer.MAX_VALUE,
+              false,
+              false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 0, true);
           }
           break;
@@ -302,7 +309,14 @@ public class ItemToolMiningLaser extends ItemElectricTool
           break;
         case 2:
           if (this.shootSingleOrPrism(
-              world, player, stack, Float.POSITIVE_INFINITY, 24.0F, Integer.MAX_VALUE, false, false)) {
+              world,
+              player,
+              stack,
+              Float.POSITIVE_INFINITY,
+              24.0F,
+              Integer.MAX_VALUE,
+              false,
+              false)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 2, true);
           }
           break;
@@ -311,7 +325,14 @@ public class ItemToolMiningLaser extends ItemElectricTool
           break;
         case 4:
           if (this.shootSingleOrPrism(
-              world, player, stack, Float.POSITIVE_INFINITY, 12.0F, Integer.MAX_VALUE, false, true)) {
+              world,
+              player,
+              stack,
+              Float.POSITIVE_INFINITY,
+              12.0F,
+              Integer.MAX_VALUE,
+              false,
+              true)) {
             IC2.network.get(true).initiateItemEvent(player, stack, 4, true);
           }
           break;
@@ -352,8 +373,7 @@ public class ItemToolMiningLaser extends ItemElectricTool
           }
           break;
         case 8:
-          if (this.shootSingleOrPrism(
-              world, player, stack, 48.0F, 12.0F, 1, false, false)) {
+          if (this.shootSingleOrPrism(world, player, stack, 48.0F, 12.0F, 1, false, false)) {
             if (hasTeslaStormCombo(stack)) {
               this.shootLaser(world, player, 48.0F, 12.0F, 1, false, false);
             }

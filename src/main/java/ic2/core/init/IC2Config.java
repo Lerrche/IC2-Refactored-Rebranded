@@ -37,6 +37,10 @@ public class IC2Config {
     public final ModConfigSpec.BooleanValue normalizeHeight;
     public final ModConfigSpec.IntValue retrogenCheckLimit;
     public final ModConfigSpec.IntValue retrogenUpdateLimit;
+    public final ModConfigSpec.BooleanValue enableLeadOre;
+    public final ModConfigSpec.BooleanValue enableTinOre;
+    public final ModConfigSpec.BooleanValue enableUraniumOre;
+    public final ModConfigSpec.BooleanValue dropOresAsBlocks;
 
     Worldgen(ModConfigSpec.Builder b) {
       b.push("worldgen");
@@ -66,6 +70,14 @@ public class IC2Config {
       b.comment(
           "Maximum amount of chunks to process for retrogen each tick. Values exceeding retrogenCheckLimit are being truncated.");
       retrogenUpdateLimit = b.defineInRange("retrogenUpdateLimit", 2, 0, Integer.MAX_VALUE);
+      enableLeadOre = b.comment("Enable Lead Ore world generation").define("enableLeadOre", true);
+      enableTinOre = b.comment("Enable Tin Ore world generation").define("enableTinOre", true);
+      enableUraniumOre =
+          b.comment("Enable Uranium Ore world generation").define("enableUraniumOre", true);
+      dropOresAsBlocks =
+          b.comment(
+                  "If true, IC2 ores (Tin, Lead, Uranium and Deepslate variants) drop as ore blocks instead of raw ores. Set to false to drop raw ores (Silk Touch still drops the ore block).")
+              .define("dropOresAsBlocks", true);
       b.pop();
     }
   }
@@ -472,7 +484,8 @@ public class IC2Config {
       enableEnetExplosions = b.define("enableEnetExplosions", true);
       b.comment("Same for cable meltdown.");
       enableEnetCableMeltdown = b.define("enableEnetCableMeltdown", true);
-      b.comment("Enable beta features (such as Mining Laser upgrades & combos). Toggleable via /ic2 beta-features.");
+      b.comment(
+          "Enable beta features (such as Mining Laser upgrades & combos). Toggleable via /ic2 beta-features.");
       betaFeatures = b.define("betaFeatures", false);
       b.pop();
     }

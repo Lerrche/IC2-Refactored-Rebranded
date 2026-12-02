@@ -196,16 +196,14 @@ public class Ic2JeiPlugin implements IModPlugin {
               false,
               null);
       if (filledMb > 0) {
-        Ic2FluidStack cfFluid =
-            Ic2FluidStack.create(Ic2Fluids.CONSTRUCTION_FOAM.still(), filledMb);
+        Ic2FluidStack cfFluid = Ic2FluidStack.create(Ic2Fluids.CONSTRUCTION_FOAM.still(), filledMb);
         String dedupKey =
             BuiltInRegistries.ITEM.getKey(Ic2Items.CF_PACK)
                 + "|"
                 + BuiltInRegistries.FLUID.getKey(Ic2Fluids.CONSTRUCTION_FOAM.still());
         if (!bottleLiquidDedup.containsKey(dedupKey)) {
           CannerBottleLiquidRecipeWrapper wrapper =
-              new CannerBottleLiquidRecipeWrapper(
-                  List.of(emptyCfPack), cfFluid, filledCfPack);
+              new CannerBottleLiquidRecipeWrapper(List.of(emptyCfPack), cfFluid, filledCfPack);
           bottleLiquidRecipes.add(wrapper);
           bottleLiquidDedup.put(dedupKey, wrapper);
         }
@@ -779,6 +777,16 @@ public class Ic2JeiPlugin implements IModPlugin {
             new ItemStack(Ic2Items.BLACK_STUFF_MUG),
             new ItemStack(Ic2Items.RUM_MUG)),
         Component.translatable("jei.ic2.booze_mugs.desc"));
+    registration.addItemStackInfo(
+        List.of(
+            new ItemStack(Ic2Items.CROP_STICK),
+            new ItemStack(Ic2Items.CROP_SEED_BACK),
+            new ItemStack(Ic2Items.CROPNALYZER),
+            new ItemStack(Ic2Items.WEEDING_TROWEL),
+            new ItemStack(Ic2Items.COFFEE_BEANS),
+            new ItemStack(Ic2Items.TERRA_WART),
+            new ItemStack(Ic2Items.WEED)),
+        Component.translatable("ic2.jei.crops.desc"));
   }
 
   /**

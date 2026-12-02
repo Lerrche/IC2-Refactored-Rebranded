@@ -91,8 +91,7 @@ public final class EventHandlerForge {
                             Commands.argument("enabled", BoolArgumentType.bool())
                                 .executes(
                                     ctx -> {
-                                      boolean enabled =
-                                          BoolArgumentType.getBool(ctx, "enabled");
+                                      boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
                                       IC2Config.misc.betaFeatures.set(enabled);
                                       IC2Config.misc.betaFeatures.save();
                                       ctx.getSource()

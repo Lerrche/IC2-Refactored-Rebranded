@@ -2,11 +2,15 @@ package ic2.forge;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import ic2.core.init.IC2Config;
+import ic2.core.ref.Ic2Blocks;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -93,7 +97,25 @@ public class Ic2LootModifier extends LootModifier {
     }
     ic2.industrialjs.IndustrialJS.applyStructureLoot(
         context.getQueriedLootTableId(), generatedLoot, context.getRandom());
+    if (IC2Config.SPEC.isLoaded()
+        && IC2Config.worldgen.dropOresAsBlocks.get()
+        && !generatedLoot.isEmpty()) {
+      BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
+      if (state != null && isIc2Ore(state.getBlock())) {
+        generatedLoot.clear();
+        generatedLoot.add(new ItemStack(state.getBlock().asItem()));
+      }
+    }
     return generatedLoot;
+  }
+
+  private static boolean isIc2Ore(Block block) {
+    return block == Ic2Blocks.LEAD_ORE
+        || block == Ic2Blocks.TIN_ORE
+        || block == Ic2Blocks.URANIUM_ORE
+        || block == Ic2Blocks.DEEPSLATE_LEAD_ORE
+        || block == Ic2Blocks.DEEPSLATE_TIN_ORE
+        || block == Ic2Blocks.DEEPSLATE_URANIUM_ORE;
   }
 
   @Override

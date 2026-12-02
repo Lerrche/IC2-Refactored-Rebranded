@@ -1037,9 +1037,7 @@ public final class Ic2Items {
           "diamond_drill",
           new ItemDrill(new Properties().stacksTo(1), 80, Tiers.DIAMOND, 30000, 100, 1, 16.0F));
   public static final Item NETHERITE_DRILL =
-      register(
-          "netherite_drill",
-          new ItemDrillNetherite(new Properties().stacksTo(1)));
+      register("netherite_drill", new ItemDrillNetherite(new Properties().stacksTo(1)));
   public static final Item DRILL =
       register(
           "drill",

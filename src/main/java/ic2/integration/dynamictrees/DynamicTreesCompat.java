@@ -38,8 +38,7 @@ public final class DynamicTreesCompat {
       Class<?> handlerClass = Class.forName(REGISTRY_HANDLER_CLASS);
       Method setup = handlerClass.getMethod("setup", String.class);
       setup.invoke(null, "ic2");
-      IC2.log.info(
-          LogCategory.General, "Registered Dynamic Trees TreePack compatibility for IC2.");
+      IC2.log.info(LogCategory.General, "Registered Dynamic Trees TreePack compatibility for IC2.");
     } catch (ReflectiveOperationException e) {
       IC2.log.warn(
           LogCategory.General,
@@ -57,8 +56,8 @@ public final class DynamicTreesCompat {
   }
 
   /**
-   * Checks and records a per-branch resin extraction cooldown so Dynamic Rubber Trees can be
-   * tapped for Sticky Resin without infinite spam on the same block.
+   * Checks and records a per-branch resin extraction cooldown so Dynamic Rubber Trees can be tapped
+   * for Sticky Resin without infinite spam on the same block.
    */
   public static boolean tryConsumeResinCooldown(Level world, BlockPos pos) {
     if (world.isClientSide) {
