@@ -1,4 +1,6 @@
-# IC2 Refactored (Rebranded) ic2logo.png
+![Project Logo](ic2logo.png)
+
+# IC2 Refactored (Rebranded)
 An unofficial continuation of the IndustrialCraft 2 port for Minecraft 1.21.1 on NeoForge.
 
 I started this project to build on the existing port with compatibility work, quality-of-life fixes, and a more approachable API for people who want to make add-ons. I did **not** create the original port and do not claim ownership of the original IC2 code or assets.
