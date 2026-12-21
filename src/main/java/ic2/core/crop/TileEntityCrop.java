@@ -30,8 +30,12 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -39,6 +43,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -458,11 +463,25 @@ public class TileEntityCrop extends Ic2TileEntity implements ICropTile {
 
       if (this.crop != null && StackUtil.checkItemEquality(heldItem, Ic2Items.FERTILIZER)) {
         if (this.applyFertilizer(true)) {
+          this.updateTerrainNutrients();
           this.dirty = true;
+          this.spawnNutrientFeedback();
+          if (!creative) {
+            StackUtil.consumeOrError(player, hand, 1);
+          }
         }
 
-        if (!creative) {
-          StackUtil.consumeOrError(player, hand, 1);
+        return true;
+      }
+
+      if (this.crop != null && heldItem.is(Items.BONE_MEAL)) {
+        if (this.applyBoneMeal()) {
+          this.updateTerrainNutrients();
+          this.dirty = true;
+          this.spawnNutrientFeedback();
+          if (!creative) {
+            StackUtil.consumeOrError(player, hand, 1);
+          }
         }
 
         return true;
@@ -477,16 +496,18 @@ public class TileEntityCrop extends Ic2TileEntity implements ICropTile {
         return false;
       }
 
+      ItemStack singleContainer = heldItem.copyWithCount(1);
       Ic2FluidStack fs = Ic2FluidStack.create(Fluids.WATER, Integer.MAX_VALUE);
-      int amount = FluidHandler.drainMb(heldItem, fs, true, null);
+      int amount = FluidHandler.drainMb(singleContainer, fs, true, null);
       if (amount > 0) {
         amount = this.applyHydration(amount, true);
         if (amount > 0) {
           fs.setAmountMb(amount);
           MutableObject<ItemStack> newStack = new MutableObject<>();
-          amount = FluidHandler.drainMb(heldItem, fs, false, newStack);
+          amount = FluidHandler.drainMb(singleContainer, fs, false, newStack);
           this.applyHydration(amount, false);
-          StackUtil.set(player, hand, newStack.getValue());
+          this.updateTerrainHumidity();
+          this.consumeAndGiveFluidContainer(player, hand, heldItem, newStack.getValue(), creative);
           this.dirty = true;
         }
 
@@ -494,15 +515,15 @@ public class TileEntityCrop extends Ic2TileEntity implements ICropTile {
       }
 
       fs = Ic2FluidStack.create(Ic2Fluids.WEED_EX.still(), Integer.MAX_VALUE);
-      amount = FluidHandler.drainMb(heldItem, fs, true, null);
+      amount = FluidHandler.drainMb(singleContainer, fs, true, null);
       if (amount > 0) {
         amount = this.applyWeedEx(amount, false, true, true);
         if (amount > 0) {
           fs.setAmountMb(amount);
           MutableObject<ItemStack> newStack = new MutableObject<>();
-          amount = FluidHandler.drainMb(heldItem, fs, false, newStack);
+          amount = FluidHandler.drainMb(singleContainer, fs, false, newStack);
           this.applyWeedEx(amount, false, true, false);
-          StackUtil.set(player, hand, newStack.getValue());
+          this.consumeAndGiveFluidContainer(player, hand, heldItem, newStack.getValue(), creative);
           this.dirty = true;
         }
 
@@ -1446,5 +1467,55 @@ public class TileEntityCrop extends Ic2TileEntity implements ICropTile {
 
     this.storageNutrients = (short) (this.storageNutrients + (manual ? 100 : 90));
     return true;
+  }
+
+  private void consumeAndGiveFluidContainer(
+      Player player,
+      InteractionHand hand,
+      ItemStack heldItem,
+      ItemStack remainder,
+      boolean creative) {
+    if (creative) {
+      return;
+    }
+    if (heldItem.getCount() <= 1) {
+      StackUtil.set(player, hand, remainder == null ? ItemStack.EMPTY : remainder);
+    } else {
+      StackUtil.consumeOrError(player, hand, 1);
+      if (!StackUtil.isEmpty(remainder) && !player.getInventory().add(remainder)) {
+        StackUtil.dropAsEntity(this.getLevel(), this.worldPosition, remainder);
+      }
+    }
+  }
+
+  public boolean applyBoneMeal() {
+    if (this.storageNutrients >= 100) {
+      return false;
+    }
+
+    this.storageNutrients = (short) Math.min(100, this.storageNutrients + 5);
+    return true;
+  }
+
+  private void spawnNutrientFeedback() {
+    if (this.getLevel() instanceof ServerLevel serverLevel) {
+      serverLevel.sendParticles(
+          ParticleTypes.HAPPY_VILLAGER,
+          this.worldPosition.getX() + 0.5,
+          this.worldPosition.getY() + 0.5,
+          this.worldPosition.getZ() + 0.5,
+          8,
+          0.3,
+          0.3,
+          0.3,
+          0.0);
+      serverLevel.playSound(
+          null,
+          this.worldPosition,
+          SoundEvents.BONE_MEAL_USE,
+          SoundSource.BLOCKS,
+          0.8F,
+          1.0F);
+    }
   }
 }

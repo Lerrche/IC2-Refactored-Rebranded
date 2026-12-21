@@ -9,9 +9,12 @@ import dev.emi.emi.api.recipe.EmiInfoRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.api.render.EmiRenderable;
+import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
+import ic2.api.crops.CropCard;
+import ic2.api.crops.Crops;
 import ic2.api.recipe.ICannerBottleRecipeManager;
 import ic2.api.recipe.ICannerEnrichRecipeManager;
 import ic2.api.recipe.IElectrolyzerRecipeManager;
@@ -21,6 +24,7 @@ import ic2.api.util.FluidContainerOutputMode;
 import ic2.core.block.machine.tileentity.TileEntityElectrolyzer;
 import ic2.core.fluid.FluidHandler;
 import ic2.core.fluid.Ic2FluidStack;
+import ic2.core.item.ItemCropSeed;
 import ic2.core.recipe.v2.RecipeHolder;
 import ic2.core.ref.Ic2Blocks;
 import ic2.core.ref.Ic2Fluids;
@@ -28,6 +32,7 @@ import ic2.core.ref.Ic2Items;
 import ic2.core.ref.Ic2RecipeTypes;
 import ic2.core.util.LiquidUtil;
 import ic2.core.util.StackUtil;
+import ic2.integration.jeirei.CropBreedingHelper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -104,6 +109,15 @@ public class Ic2EmiPlugin implements EmiPlugin {
       blockCategory("matter_fabricator", Ic2Blocks.MATTER_GENERATOR);
   public static final EmiRecipeCategory ELECTROLYZER =
       blockCategory("electrolyzer", Ic2Blocks.ELECTROLYZER);
+  public static final EmiRecipeCategory CROP_BREEDING =
+      new EmiRecipeCategory(
+          ResourceLocation.fromNamespaceAndPath("ic2", "crop_breeding"),
+          EmiStack.of(Ic2Items.CROP_STICK)) {
+        @Override
+        public Component getName() {
+          return Component.translatable("jei.ic2.crop_breeding");
+        }
+      };
 
   @Override
   public void register(EmiRegistry registry) {
@@ -131,6 +145,26 @@ public class Ic2EmiPlugin implements EmiPlugin {
     registerMatterFabricator(registry, recipeManager);
     registerElectrolyzer(registry);
     registerInfoRecipes(registry);
+    registerCropSeedBags(registry);
+    registerCropBreeding(registry);
+  }
+
+  private static void registerCropBreeding(EmiRegistry registry) {
+    int idx = 0;
+    for (CropBreedingHelper.BreedingRecipe recipe : CropBreedingHelper.getBreedingRecipes()) {
+      registry.addRecipe(
+          new CropBreedingEmiRecipe(
+              syntheticId(CROP_BREEDING, null, idx++), recipe));
+    }
+  }
+
+  private static void registerCropSeedBags(EmiRegistry registry) {
+    registry.setDefaultComparison(
+        EmiStack.of(Ic2Items.CROP_SEED_BACK), Comparison.compareComponents());
+    for (CropCard crop : Crops.instance.getCrops()) {
+      registry.addEmiStack(
+          EmiStack.of(ItemCropSeed.generateItemStackFromValues(crop, 1, 1, 1, 4)));
+    }
   }
 
   private static void registerCategoriesAndWorkstations(EmiRegistry registry) {
@@ -185,6 +219,9 @@ public class Ic2EmiPlugin implements EmiPlugin {
 
     registry.addCategory(ELECTROLYZER);
     registry.addWorkstation(ELECTROLYZER, EmiStack.of(Ic2Blocks.ELECTROLYZER));
+
+    registry.addCategory(CROP_BREEDING);
+    registry.addWorkstation(CROP_BREEDING, EmiStack.of(Ic2Items.CROP_STICK));
 
     registry.addWorkstation(
         VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(Ic2Blocks.INDUSTRIAL_WORKBENCH));
@@ -842,6 +879,37 @@ public class Ic2EmiPlugin implements EmiPlugin {
           28,
           0xFF404040,
           false);
+    }
+  }
+
+  private static final class CropBreedingEmiRecipe extends BasicEmiRecipe {
+    private final CropCard result;
+
+    CropBreedingEmiRecipe(ResourceLocation id, CropBreedingHelper.BreedingRecipe recipe) {
+      super(CROP_BREEDING, id, 142, 50);
+      this.result = recipe.result();
+      this.inputs.add(EmiStack.of(recipe.parent1Stack()));
+      this.inputs.add(EmiStack.of(recipe.parent2Stack()));
+      this.outputs.add(EmiStack.of(recipe.resultStack()));
+    }
+
+    @Override
+    public void addWidgets(WidgetHolder widgets) {
+      widgets.addText(
+          Component.translatable("jei.ic2.crop_breeding.tier", this.result.getProperties().tier()),
+          55,
+          4,
+          0xFF404040,
+          false);
+
+      widgets.addSlot(this.inputs.get(0), 10, 16);
+      widgets.addText(Component.literal("->"), 39, 20, 0xFF404040, false);
+      widgets.addSlot(this.outputs.get(0), 62, 16).recipeContext(this);
+      widgets.addText(Component.literal("<-"), 92, 20, 0xFF404040, false);
+      widgets.addSlot(this.inputs.get(1), 114, 16);
+
+      widgets.addText(
+          Component.translatable("jei.ic2.crop_breeding.hint"), 16, 38, 0xFF555555, false);
     }
   }
 }

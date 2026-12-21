@@ -5,6 +5,7 @@ import ic2.api.recipe.IElectrolyzerRecipeManager;
 import ic2.api.recipe.IRecipeInput;
 import ic2.api.recipe.Recipes;
 import ic2.api.util.FluidContainerOutputMode;
+import ic2.core.ContainerBase;
 import ic2.core.IC2;
 import ic2.core.block.machine.container.ContainerBatchCrafter;
 import ic2.core.block.machine.container.ContainerCanner;
@@ -12,6 +13,7 @@ import ic2.core.block.machine.container.ContainerIndustrialWorkbench;
 import ic2.core.block.machine.container.ContainerMetalFormer;
 import ic2.core.block.machine.tileentity.TileEntityCanner;
 import ic2.core.block.machine.tileentity.TileEntityElectrolyzer;
+import ic2.core.block.tileentity.TileEntityInventory;
 import ic2.core.fluid.FluidHandler;
 import ic2.core.fluid.Ic2FluidStack;
 import ic2.core.gui.RecipeButton;
@@ -37,6 +39,7 @@ import ic2.integration.jei.recipe.machine.CannerEmptyLiquidCategory;
 import ic2.integration.jei.recipe.machine.CannerEmptyLiquidRecipeWrapper;
 import ic2.integration.jei.recipe.machine.CannerEnrichCategory;
 import ic2.integration.jei.recipe.machine.CannerEnrichRecipeWrapper;
+import ic2.integration.jei.recipe.machine.CropBreedingCategory;
 import ic2.integration.jei.recipe.machine.DynamicCategory;
 import ic2.integration.jei.recipe.machine.ElectrolyzerCategory;
 import ic2.integration.jei.recipe.machine.ElectrolyzerRecipeWrapper;
@@ -44,6 +47,7 @@ import ic2.integration.jei.recipe.machine.IORecipeWrapper;
 import ic2.integration.jei.recipe.machine.MatterFabricatorCategory;
 import ic2.integration.jei.recipe.machine.MatterFabricatorRecipeWrapper;
 import ic2.integration.jei.recipe.machine.MetalFormerCategory;
+import ic2.integration.jeirei.CropBreedingHelper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -91,12 +95,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @JeiPlugin
 public class Ic2JeiPlugin implements IModPlugin {
+  private final RecipeType<CropBreedingHelper.BreedingRecipe> CROP_BREEDING =
+      RecipeType.create("ic2", "crop_breeding", CropBreedingHelper.BreedingRecipe.class);
   private final RecipeType<IORecipeWrapper> BLAST_FURNACE =
       RecipeType.create("ic2", "blast_furnace", IORecipeWrapper.class);
   private final RecipeType<IORecipeWrapper> BLOCK_CUTTER =
@@ -248,6 +255,7 @@ public class Ic2JeiPlugin implements IModPlugin {
     registration.addRecipeCategories(
         new MatterFabricatorCategory(this.MATTER_FABRICATOR, guiHelper));
     registration.addRecipeCategories(new ElectrolyzerCategory(this.ELECTROLYZER, guiHelper));
+    registration.addRecipeCategories(new CropBreedingCategory(this.CROP_BREEDING, guiHelper));
   }
 
   @Override
@@ -281,6 +289,22 @@ public class Ic2JeiPlugin implements IModPlugin {
         registration.registerSubtypeInterpreter(item, electricInterpreter);
       }
     }
+
+    registration.registerSubtypeInterpreter(
+        Ic2Items.CROP_SEED_BACK,
+        new ISubtypeInterpreter<>() {
+          @Override
+          public @Nullable Object getSubtypeData(ItemStack ingredient, UidContext context) {
+            var crop = ic2.api.crops.Crops.instance.getCropCard(ingredient);
+            return crop != null ? crop.getOwner() + ":" + crop.getId() : null;
+          }
+
+          @Override
+          public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
+            var crop = ic2.api.crops.Crops.instance.getCropCard(ingredient);
+            return crop != null ? crop.getOwner() + ":" + crop.getId() : "";
+          }
+        });
   }
 
   public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
@@ -316,6 +340,7 @@ public class Ic2JeiPlugin implements IModPlugin {
     registration.addRecipeCatalyst(
         new ItemStack(Ic2Blocks.MATTER_GENERATOR), this.MATTER_FABRICATOR);
     registration.addRecipeCatalyst(new ItemStack(Ic2Blocks.ELECTROLYZER), this.ELECTROLYZER);
+    registration.addRecipeCatalyst(new ItemStack(Ic2Items.CROP_STICK), this.CROP_BREEDING);
   }
 
   @Override
@@ -458,8 +483,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             ContainerMetalFormer.class,
             Ic2ScreenHandlers.METAL_FORMER,
             this.METAL_FORMER_EXTRUDING,
+            Ic2Blocks.METAL_FORMER,
             List.of(37),
-            List.of(38),
             0,
             36));
     registration.addRecipeTransferHandler(
@@ -467,8 +492,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             ContainerMetalFormer.class,
             Ic2ScreenHandlers.METAL_FORMER,
             this.METAL_FORMER_ROLLING,
+            Ic2Blocks.METAL_FORMER,
             List.of(37),
-            List.of(38),
             0,
             36));
     registration.addRecipeTransferHandler(
@@ -476,8 +501,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             ContainerMetalFormer.class,
             Ic2ScreenHandlers.METAL_FORMER,
             this.METAL_FORMER_CUTTING,
+            Ic2Blocks.METAL_FORMER,
             List.of(37),
-            List.of(38),
             0,
             36));
 
@@ -486,8 +511,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.MACERATOR,
+            Ic2Blocks.MACERATOR,
             List.of(0),
-            List.of(1),
             7,
             36));
     registration.addRecipeTransferHandler(
@@ -495,8 +520,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.COMPRESSOR,
+            Ic2Blocks.COMPRESSOR,
             List.of(0),
-            List.of(1),
             7,
             36));
     registration.addRecipeTransferHandler(
@@ -504,8 +529,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.EXTRACTOR,
+            Ic2Blocks.EXTRACTOR,
             List.of(0),
-            List.of(1),
             7,
             36));
     registration.addRecipeTransferHandler(
@@ -513,8 +538,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.CENTRIFUGE,
+            Ic2Blocks.CENTRIFUGE,
             List.of(0),
-            List.of(2, 3, 4),
             9,
             36));
     registration.addRecipeTransferHandler(
@@ -522,8 +547,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.BLOCK_CUTTER,
+            Ic2Blocks.BLOCK_CUTTER,
             List.of(0),
-            List.of(1),
             8,
             36));
     registration.addRecipeTransferHandler(
@@ -531,8 +556,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.BLAST_FURNACE,
+            Ic2Blocks.BLAST_FURNACE,
             List.of(0),
-            List.of(1, 2),
             7,
             36));
     registration.addRecipeTransferHandler(
@@ -540,8 +565,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             DynamicContainer.class,
             Ic2ScreenHandlers.DYNAMIC_BE,
             this.ORE_WASHER,
+            Ic2Blocks.ORE_WASHING_PLANT,
             List.of(0),
-            List.of(1, 2, 3),
             11,
             36));
 
@@ -550,8 +575,8 @@ public class Ic2JeiPlugin implements IModPlugin {
             ContainerCanner.class,
             Ic2ScreenHandlers.CANNER,
             this.CANNER_BOTTLE,
+            null,
             List.of(37, 43),
-            List.of(38),
             0,
             36));
 
@@ -760,6 +785,7 @@ public class Ic2JeiPlugin implements IModPlugin {
       }
     }
     registration.addRecipes(this.ELECTROLYZER, electrolyzerRecipes);
+    registration.addRecipes(this.CROP_BREEDING, CropBreedingHelper.getBreedingRecipes());
     registration.addItemStackInfo(
         List.of(uuItem, uuCell, new ItemStack(Ic2Blocks.MATTER_GENERATOR)),
         Component.translatable("jei.ic2.matter_generator.desc"));
@@ -1023,8 +1049,8 @@ public class Ic2JeiPlugin implements IModPlugin {
       Class<? extends AbstractContainerMenu> containerClass,
       MenuType<?> menuType,
       RecipeType<R> recipeType,
+      @Nullable Block expectedBlock,
       List<Integer> inputSlots,
-      List<Integer> outputSlots,
       int inventoryStart,
       int inventoryCount)
       implements IRecipeTransferInfo<AbstractContainerMenu, R> {
@@ -1046,17 +1072,30 @@ public class Ic2JeiPlugin implements IModPlugin {
 
     @Override
     public boolean canHandle(@NotNull AbstractContainerMenu container, @NotNull R recipe) {
+      if (this.expectedBlock != null) {
+        if (!(container instanceof ContainerBase<?> cb)
+            || !(cb.base instanceof TileEntityInventory te)
+            || te.getBlockType() != this.expectedBlock) {
+          return false;
+        }
+      }
+      int slotCount = container.slots.size();
+      if (slotCount < this.inventoryStart + this.inventoryCount) {
+        return false;
+      }
+      for (int idx : this.inputSlots) {
+        if (idx < 0 || idx >= slotCount) {
+          return false;
+        }
+      }
       return true;
     }
 
     @Override
     public @NotNull List<Slot> getRecipeSlots(
         @NotNull AbstractContainerMenu container, @NotNull R recipe) {
-      List<Slot> slots = new ArrayList<>(this.inputSlots.size() + this.outputSlots.size());
+      List<Slot> slots = new ArrayList<>(this.inputSlots.size());
       for (int idx : this.inputSlots) {
-        slots.add(container.getSlot(idx));
-      }
-      for (int idx : this.outputSlots) {
         slots.add(container.getSlot(idx));
       }
       return slots;
