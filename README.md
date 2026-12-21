@@ -5,11 +5,31 @@ An unofficial continuation of the IndustrialCraft 2 port for Minecraft 1.21.1 on
 
 I started this project to build on the existing port with compatibility work, quality-of-life fixes, and a more approachable API for people who want to make add-ons. I did **not** create the original port and do not claim ownership of the original IC2 code or assets.
 
-Taken off from CurseForge due official IC2 Dev Team's request
+Taken off from CurseForge due official IC2 Dev Team's request. Releases and source code are hosted exclusively on GitHub.
+
+## Compatible Mods & Integrations
+
+All integrations are optional unless noted otherwise. Versions listed below match `gradle.properties` in this repository.
+
+| Mod | Version Tested / Targeted | What It Adds |
+|---|---|---|
+| **JEI** (Just Enough Items) | `19.27.0.343` | All IC2 machine categories, recipe transfer handlers, Crop Seed Bag subtypes, and **Crop Cross-Breeding** recipes. |
+| **EMI** | `1.1.24+1.21.1+neoforge` | Native EMI plugin with all IC2 machine categories, workstations, fluid tank recipes, Crop Seed Bags, and **Crop Cross-Breeding** recipes. |
+| **Jade** | `15.10.3+neoforge` | In-world tooltips for IC2 machines, energy storage, and crops. |
+| **Applied Energistics 2 (AE2)** | `19.2.17` | Optional AE2 compatibility plugin. |
+| **Create** | `6.0.10-280` | Optional Create integration (`ponder 1.0.82`, `flywheel 1.0.6`). |
+| **Curios API** | `9.5.1+1.21.1` | Optional Curios slot integration for IC2 wearable items. |
+| **Dynamic Trees** | `1.7.2` | Optional Dynamic Trees compatibility for rubber trees. |
+| **Ad Astra** | Optional | Built-in integration package (`ic2.integration.adastra`). |
+| **Farmer's Delight** | Optional | Built-in compatibility event handler (`ic2.integration.farmersdelight`). |
+| **Mekanism / FE Tech Mods** | `1.21.1-10.7.19.85` | Automatic bidirectional **Forge Energy (FE)** bridge (`1 EU = 2 FE`). |
+| **KubeJS / IndustrialJS** | Optional | JSON & script-based customization for recipes and balancing. |
 
 ## Documentation & Add-on Creation
 
+- **[Clean Modding Tutorial](docs/modding-tutorial.md)**: Concise, step-by-step guide to setting up a NeoForge 1.21.1 add-on, registering content, adding recipes, and building.
 - **[Complete Add-on Creation Guide](docs/addon-development-guide.md)**: Master guide for creating custom machines, generators, energy storage, electric tools, and recipes.
+- **[Compatibility & Integrations](docs/compatibility.md)**: Full compatibility notes, FE bridge details, and troubleshooting.
 - **[IndustrialJS & KubeJS Modpack Guide](https://lerrche.github.io/IC2-Refactored-Rebranded/kubejs/)**: Zero-code JSON customization & KubeJS scripting guide for custom recipes, machine energy outputs, and balancing.
 - **[Online Web Documentation](https://lerrche.github.io/IC2-Refactored-Rebranded/)**: Full online docs and guides.
 - **[Add-on API Reference](docs/api-reference.md)**: Concise index of all add-on API classes and helpers.
